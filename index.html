@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão Mestra: Adriana & Você v5.1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print { .no-print { display: none !important; } body { background: white !important; } }
+        #gangorra { transition: transform 0.8s ease; transform-origin: center; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .atrasado { border-left: 6px solid #ef4444 !important; background-color: #fef2f2; }
+        .pago { border-left: 6px solid #10b981 !important; background-color: #f0fdf4; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900 pb-20">
+
+    <div class="max-w-6xl mx-auto p-4">
+        
+        <header class="flex justify-between items-center py-8 no-print flex-col md:row gap-6">
+            <div>
+                <h1 class="text-3xl font-black text-slate-800 tracking-tighter">Nossa Gestão 💎</h1>
+                <input type="month" id="filtro-mes" onchange="atualizarInterface()" class="mt-3 bg-white border-none shadow-sm rounded-xl px-4 py-2 text-sm font-bold outline-none">
+            </div>
+            <div class="flex gap-3">
+                <button onclick="window.print()" class="bg-white border px-5 py-2.5 rounded-2xl font-bold shadow-sm">Relatório PDF</button>
+                <button onclick="exportarDados()" class="bg-slate-900 text-white px-5 py-2.5 rounded-2xl font-bold shadow-lg">💾 Backup</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-2 bg-white p-8 rounded-[3.5rem] shadow-sm border text-center">
+                <h3 class="text-slate-400 uppercase text-[10px] font-black tracking-widest mb-10">Saúde Financeira Atual</h3>
+                <div class="w-full h-2 bg-slate-100 rounded-full relative mb-12 shadow-inner">
+                    <div id="gangorra" class="w-full h-full relative"><div id="pino" class="absolute left-1/2 -translate-x-1/2 top-[-16px] w-12 h-12 bg-white rounded-2xl shadow-2xl border flex items-center justify-center text-2xl">⚖️</div></div>
+                </div>
+                <h2 id="status-texto" class="text-2xl font-black italic">Calculando...</h2>
+                <div id="radar-investimento" class="mt-6 p-5 bg-indigo-900 text-white rounded-[2rem] text-left">
+                    <p class="text-[10px] font-black uppercase text-indigo-300">Levantamento Inteligente</p>
+                    <div id="analise-ia" class="text-sm font-medium mt-1 italic">...</div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-emerald-600 p-7 rounded-[2.5rem] shadow-lg text-white">
+                    <p class="text-emerald-200 text-[10px] font-black uppercase">Saldo Real (Sobra Paga)</p>
+                    <h4 id="saldo-real" class="text-3xl font-black">R$ 0,00</h4>
+                </div>
+                <div class="bg-white p-7 rounded-[2.5rem] border border-slate-200">
+                    <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Contas Pendentes</p>
+                    <h4 id="total-pendente" class="text-2xl font-black text-red-500">R$ 0,00</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-pink-50 p-8 rounded-[3rem] border border-pink-100">
+                <h3 class="text-pink-600 font-black text-sm uppercase mb-4 tracking-widest">Resumo Adriana</h3>
+                <div class="grid grid-cols-2 gap-4 text-xs font-bold uppercase text-pink-400">
+                    <div>Entrada: <span id="ind-ent-adriana" class="block text-xl text-slate-800">R$ 0</span></div>
+                    <div>Gasto: <span id="ind-sai-adriana" class="block text-xl text-slate-800">R$ 0</span></div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-pink-100">
+                    <p class="text-[10px] font-black text-pink-500 uppercase">Reserva disponível: <span id="reserva-adriana" class="text-slate-900">R$ 0</span></p>
+                    <div class="w-full bg-pink-200 h-1.5 rounded-full mt-2"><div id="barra-adriana" class="bg-pink-500 h-full rounded-full" style="width: 0%"></div></div>
+                </div>
+            </div>
+            <div class="bg-slate-800 p-8 rounded-[3rem] text-white shadow-xl">
+                <h3 class="text-slate-400 font-black text-sm uppercase mb-4 tracking-widest">Resumo Você</h3>
+                <div class="grid grid-cols-2 gap-4 text-xs font-bold uppercase text-slate-500">
+                    <div>Entrada: <span id="ind-ent-voce" class="block text-xl text-white">R$ 0</span></div>
+                    <div>Gasto: <span id="ind-sai-voce" class="block text-xl text-white">R$ 0</span></div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-700">
+                    <p class="text-[10px] font-black text-emerald-400 uppercase">Reserva disponível: <span id="reserva-voce" class="text-white">R$ 0</span></p>
+                    <div class="w-full bg-slate-700 h-1.5 rounded-full mt-2"><div id="barra-voce" class="bg-emerald-500 h-full rounded-full" style="width: 0%"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 no-print">
+            <div class="bg-white p-8 rounded-[3rem] shadow-sm border">
+                <div class="flex mb-8 border-b">
+                    <button id="btn-saida" onclick="mudarTipo('saida')" class="flex-1 pb-4 font-black uppercase text-[10px] text-red-500 border-b-4 border-red-500">🔴 Despesa</button>
+                    <button id="btn-entrada" onclick="mudarTipo('entrada')" class="flex-1 pb-4 font-black uppercase text-[10px] text-slate-300">🟢 Receita</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="datetime-local" id="data-hora" class="bg-slate-50 p-4 rounded-2xl outline-none font-bold text-xs">
+                    <select id="dono" onchange="atualizarCategorias()" class="bg-slate-50 p-4 rounded-2xl font-bold text-xs">
+                        <option value="Eu">Eu</option>
+                        <option value="Adriana">Adriana</option>
+                        <option value="Casal">Casal</option>
+                    </select>
+                    <input type="text" id="desc" placeholder="Ex: Mercado, Comissões..." class="bg-slate-50 p-4 rounded-2xl font-bold md:col-span-2">
+                    <input type="number" id="valor" placeholder="R$ 0,00" class="bg-slate-50 p-4 rounded-2xl font-bold">
+                    <div id="box-parcelas">
+                        <select id="parcelas" class="w-full bg-slate-50 p-4 rounded-2xl font-bold text-xs">
+                            <option value="1">À Vista</option><option value="2">2x</option><option value="3">3x</option><option value="6">6x</option><option value="12">12x</option>
+                        </select>
+                    </div>
+                    <select id="categoria" class="bg-slate-50 p-4 rounded-2xl font-bold text-xs md:col-span-2"></select>
+                </div>
+                <button onclick="adicionarAcao()" class="w-full bg-slate-900 text-white p-5 rounded-3xl font-black uppercase tracking-widest mt-6 shadow-xl hover:bg-slate-800 transition">Registrar Movimentação</button>
+            </div>
+            
+            <div class="bg-white p-8 rounded-[3rem] border flex flex-col">
+                <h3 class="text-center text-[10px] font-black text-slate-400 uppercase mb-6 tracking-widest">Pesos das Contas</h3>
+                <div id="lista-resumo" class="space-y-2 flex-1 overflow-y-auto max-h-[300px] pr-2"></div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-[3rem] shadow-sm border overflow-hidden">
+            <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black">
+                    <tr>
+                        <th class="p-6">Paga?</th>
+                        <th class="p-6">Data</th>
+                        <th class="p-6">Descrição</th>
+                        <th class="p-6 text-center">Dono</th>
+                        <th class="p-6 text-right">Valor</th>
+                        <th class="p-6 no-print"></th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-corpo" class="text-sm font-medium"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let transacoes = JSON.parse(localStorage.getItem('financas_casal_v4')) || [];
+        let tipoAtual = 'saida';
+
+        const setNow = () => {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('data-hora').value = now.toISOString().slice(0,16);
+        };
+        setNow();
+
+        document.getElementById('filtro-mes').value = new Date().toISOString().slice(0,7);
+
+        const catsSaida = ["🏠 Essencial", "🛒 Mercado", "🍕 Lazer", "🚗 Transporte", "🏥 Saúde", "⚙️ Outros"];
+        const catsEntradaGeral = ["💰 Pró-labore Agência", "🎁 Outras Entradas"];
+        const catsEntradaAdriana = ["📱 Pix Diário", "📈 Comissões", "📅 Entradas Semanais", "👩‍💼 Salário"];
+
+        function mudarTipo(tipo) {
+            tipoAtual = tipo;
+            document.getElementById('btn-entrada').className = tipo === 'entrada' ? "flex-1 pb-4 font-black uppercase text-[10px] text-emerald-500 border-b-4 border-emerald-500" : "flex-1 pb-4 font-black uppercase text-[10px] text-slate-300";
+            document.getElementById('btn-saida').className = tipo === 'saida' ? "flex-1 pb-4 font-black uppercase text-[10px] text-red-500 border-b-4 border-red-500" : "flex-1 pb-4 font-black uppercase text-[10px] text-slate-300";
+            document.getElementById('box-parcelas').style.opacity = tipo === 'entrada' ? '0' : '1';
+            document.getElementById('box-parcelas').style.pointerEvents = tipo === 'entrada' ? 'none' : 'auto';
+            atualizarCategorias();
+        }
+
+        function atualizarCategorias() {
+            const dono = document.getElementById('dono').value;
+            const selCat = document.getElementById('categoria');
+            selCat.innerHTML = '';
+            const list = tipoAtual === 'entrada' ? (dono === 'Adriana' ? catsEntradaAdriana : catsEntradaGeral) : catsSaida;
+            list.forEach(c => selCat.innerHTML += `<option value="${c}">${c}</option>`);
+        }
+
+        function adicionarAcao() {
+            const desc = document.getElementById('desc').value;
+            const totalValor = parseFloat(document.getElementById('valor').value);
+            const cat = document.getElementById('categoria').value;
+            const dono = document.getElementById('dono').value;
+            const dtHr = document.getElementById('data-hora').value;
+            const numParcelas = tipoAtual === 'saida' ? parseInt(document.getElementById('parcelas').value) : 1;
+
+            if (!desc || isNaN(totalValor) || !dtHr) {
+                alert("Preencha Descrição, Valor e Data corretamente!");
+                return;
+            }
+
+            const valorParcela = totalValor / numParcelas;
+            for (let i = 0; i < numParcelas; i++) {
+                const dataP = new Date(dtHr);
+                dataP.setMonth(dataP.getMonth() + i);
+                transacoes.push({
+                    id: Date.now() + i,
+                    desc: desc + (numParcelas > 1 ? ` (${i+1}/${numParcelas})` : ""),
+                    valor: valorParcela,
+                    cat, tipo: tipoAtual, dono,
+                    pago: tipoAtual === 'entrada' ? true : false,
+                    timestamp: dataP.getTime(),
+                    periodo: dataP.toISOString().slice(0, 7)
+                });
+            }
+            localStorage.setItem('financas_casal_v4', JSON.stringify(transacoes));
+            atualizarInterface();
+            document.getElementById('desc').value = ''; 
+            document.getElementById('valor').value = '';
+            setNow();
+        }
+
+        function togglePago(id) {
+            const t = transacoes.find(x => x.id === id);
+            if(t) t.pago = !t.pago;
+            localStorage.setItem('financas_casal_v4', JSON.stringify(transacoes));
+            atualizarInterface();
+        }
+
+        function atualizarInterface() {
+            const mesFiltro = document.getElementById('filtro-mes').value;
+            const filtradas = transacoes.filter(t => t.periodo === mesFiltro).sort((a,b) => b.timestamp - a.timestamp);
+            
+            let eA = 0, eV = 0, sA = 0, sV = 0, sC = 0, pagoSoma = 0, pendenteSoma = 0;
+            const resumoCat = {};
+            const corpo = document.getElementById('tabela-corpo');
+            corpo.innerHTML = '';
+
+            filtradas.forEach(t => {
+                const hoje = new Date().getTime();
+                const isAtrasado = !t.pago && t.timestamp < hoje && t.tipo === 'saida';
+                const rowClass = t.pago ? 'pago' : (isAtrasado ? 'atrasado' : '');
+
+                if(t.tipo === 'entrada') {
+                    if(t.dono === 'Adriana') eA += t.valor; else eV += t.valor;
+                } else {
+                    if(t.pago) pagoSoma += t.valor; else pendenteSoma += t.valor;
+                    if(t.dono === 'Adriana') sA += t.valor; else if(t.dono === 'Eu') sV += t.valor; else sC += t.valor;
+                    resumoCat[t.cat] = (resumoCat[t.cat] || 0) + t.valor;
+                }
+
+                corpo.innerHTML += `
+                    <tr class="border-b ${rowClass}">
+                        <td class="p-6">
+                            <label class="switch">
+                                <input type="checkbox" ${t.pago ? 'checked' : ''} onchange="togglePago(${t.id})">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                        <td class="p-6 text-[10px] font-bold text-slate-400">${new Date(t.timestamp).toLocaleDateString('pt-BR')}</td>
+                        <td class="p-6 font-bold text-slate-700">${t.desc} <br><span class="text-[8px] uppercase opacity-40">${t.cat}</span></td>
+                        <td class="p-6 text-center"><span class="px-2 py-1 bg-white border rounded-lg text-[9px] font-black text-slate-500 uppercase">${t.dono}</span></td>
+                        <td class="p-6 text-right font-black ${t.tipo === 'entrada' ? 'text-emerald-500' : 'text-slate-800'}">R$ ${t.valor.toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                        <td class="p-6 text-center no-print"><button onclick="removerItem(${t.id})" class="text-slate-300 hover:text-red-500">✕</button></td>
+                    </tr>
+                `;
+            });
+
+            const totalE = eA + eV;
+            document.getElementById('saldo-real').innerText = `R$ ${(totalE - pagoSoma).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('total-pendente').innerText = `R$ ${pendenteSoma.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            
+            const gA = sA + (sC/2);
+            const gV = sV + (sC/2);
+            document.getElementById('ind-ent-adriana').innerText = `R$ ${eA.toLocaleString('pt-BR')}`;
+            document.getElementById('ind-sai-adriana').innerText = `R$ ${gA.toLocaleString('pt-BR')}`;
+            document.getElementById('ind-ent-voce').innerText = `R$ ${eV.toLocaleString('pt-BR')}`;
+            document.getElementById('ind-sai-voce').innerText = `R$ ${gV.toLocaleString('pt-BR')}`;
+            
+            const resA = eA - gA;
+            const resV = eV - gV;
+            document.getElementById('reserva-adriana').innerText = `R$ ${resA.toLocaleString('pt-BR')}`;
+            document.getElementById('reserva-voce').innerText = `R$ ${resV.toLocaleString('pt-BR')}`;
+            document.getElementById('barra-adriana').style.width = eA > 0 ? `${Math.min((gA/eA)*100, 100)}%` : '0%';
+            document.getElementById('barra-voce').style.width = eV > 0 ? `${Math.min((gV/eV)*100, 100)}%` : '0%';
+
+            const analiseIA = document.getElementById('analise-ia');
+            if(totalE > 0) {
+                const percCusto = (pagoSoma/totalE)*100;
+                const totalSobra = resA + resV;
+                analiseIA.innerHTML = `O custo pago hoje representa <b>${percCusto.toFixed(0)}%</b> da verba. Sugerimos investir <b>R$ ${(totalSobra*0.7).toLocaleString('pt-BR')}</b> para segurança.`;
+                const ang = ((pagoSoma/totalE)-0.5)*70;
+                document.getElementById('gangorra').style.transform = `rotate(${Math.min(Math.max(ang, -35), 35)}deg)`;
+                document.getElementById('pino').innerText = percCusto < 40 ? "💎" : percCusto < 80 ? "✅" : "🚨";
+                document.getElementById('status-texto').innerText = percCusto < 40 ? "Prosperidade Máxima" : "Equilíbrio Bom";
+            }
+
+            const listaR = document.getElementById('lista-resumo');
+            listaR.innerHTML = '';
+            Object.keys(resumoCat).sort((a,b) => resumoCat[b] - resumoCat[a]).forEach(c => {
+                const percC = totalE > 0 ? (resumoCat[c]/totalE*100).toFixed(0) : 0;
+                listaR.innerHTML += `
+                    <div class="p-3 bg-slate-50 rounded-xl mb-1">
+                        <div class="flex justify-between text-[9px] font-black uppercase mb-1"><span>${c}</span> <span>${percC}% da verba</span></div>
+                        <div class="w-full bg-slate-200 h-1 rounded-full"><div class="bg-slate-800 h-full" style="width: ${percC}%"></div></div>
+                    </div>
+                `;
+            });
+            document.getElementById('proj-acumulado').innerText = `R$ ${((totalE - (sA+sV+sC)) * 12).toLocaleString('pt-BR')}`;
+        }
+
+        function exportarDados() {
+            const blob = new Blob([JSON.stringify(transacoes)], {type: 'application/json'});
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `backup_v5_1.json`; a.click();
+        }
+        function removerItem(id) { if(confirm("Apagar?")) { transacoes = transacoes.filter(t => t.id !== id); localStorage.setItem('financas_casal_v4', JSON.stringify(transacoes)); atualizarInterface(); } }
+
+        mudarTipo('saida');
+        atualizarInterface();
+    </script>
+</body>
+</html>
